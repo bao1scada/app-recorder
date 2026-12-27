@@ -2,13 +2,13 @@ use crate::config::OutputFormat;
 use std::collections::VecDeque;
 use std::fs::{self, File};
 use std::io::BufWriter;
-use std::mem::{size_of, ManuallyDrop};
+use std::mem::size_of;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
-use windows::core::{implement, IUnknown, Interface, HSTRING};
+use windows::core::{implement, IUnknown, Interface, HSTRING, PROPVARIANT};
 use windows::Win32::Media::Audio::{
     ActivateAudioInterfaceAsync, eCapture, eConsole, eRender,
     IActivateAudioInterfaceAsyncOperation, IActivateAudioInterfaceCompletionHandler,
@@ -28,7 +28,6 @@ use windows::Win32::Media::MediaFoundation::{
     MF_MT_AUDIO_SAMPLES_PER_SECOND, MF_MT_MAJOR_TYPE, MF_MT_SUBTYPE, MF_VERSION,
 };
 use windows::Win32::Media::Multimedia::WAVE_FORMAT_IEEE_FLOAT;
-use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
 use windows::Win32::System::Com::{
     CoCreateInstance, CoInitializeEx, CoUninitialize, BLOB, CLSCTX_ALL, COINIT_MULTITHREADED,
 };
@@ -219,6 +218,15 @@ impl IActivateAudioInterfaceCompletionHandler_Impl for ActivationHandler_Impl {
     }
 }
 
+#[repr(C)]
+struct BlobPropVariant {
+    vt: u16,
+    w_reserved1: u16,
+    w_reserved2: u16,
+    w_reserved3: u16,
+    blob: BLOB,
+}
+
 fn activate_process_loopback(pid: u32) -> Result<IAudioClient, String> {
     let mut params = AUDIOCLIENT_ACTIVATION_PARAMS {
         ActivationType: AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK,
@@ -230,17 +238,20 @@ fn activate_process_loopback(pid: u32) -> Result<IAudioClient, String> {
         },
     };
 
-    // Build a VT_BLOB PROPVARIANT pointing to stack-allocated `params`.
-    // Wrap in ManuallyDrop so Drop/PropVariantClear does NOT call CoTaskMemFree on stack memory.
-    let propvariant: ManuallyDrop<PROPVARIANT> = unsafe {
-        let mut pv: PROPVARIANT = std::mem::zeroed();
-        (*pv.Anonymous.Anonymous).vt = VT_BLOB;
-        (*pv.Anonymous.Anonymous).Anonymous.blob = BLOB {
+    // Build a raw VT_BLOB PROPVARIANT pointing to stack-allocated `params`.
+    // Using a non-Drop repr(C) struct avoids PropVariantClear calling CoTaskMemFree on stack memory.
+    debug_assert_eq!(size_of::<BlobPropVariant>(), size_of::<PROPVARIANT>());
+    let raw_pv = BlobPropVariant {
+        vt: VT_BLOB.0,
+        w_reserved1: 0,
+        w_reserved2: 0,
+        w_reserved3: 0,
+        blob: BLOB {
             cbSize: size_of::<AUDIOCLIENT_ACTIVATION_PARAMS>() as u32,
             pBlobData: (&mut params as *mut AUDIOCLIENT_ACTIVATION_PARAMS) as *mut u8,
-        };
-        ManuallyDrop::new(pv)
+        },
     };
+    let pv_ptr = (&raw_pv as *const BlobPropVariant) as *const PROPVARIANT;
 
     let (tx, rx) = mpsc::sync_channel(1);
     let handler: IActivateAudioInterfaceCompletionHandler = ActivationHandler {
@@ -252,7 +263,7 @@ fn activate_process_loopback(pid: u32) -> Result<IAudioClient, String> {
         ActivateAudioInterfaceAsync(
             VIRTUAL_AUDIO_DEVICE_PROCESS_LOOPBACK,
             &IAudioClient::IID,
-            Some(&*propvariant),
+            Some(pv_ptr),
             &handler,
         )
         .map_err(|e| format!("Lỗi kích hoạt thu âm ứng dụng (PID {}): {}", pid, e))?

@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-use windows::core::Interface;
-use windows::Win32::Foundation::{BOOL, CloseHandle, HWND, LPARAM, PWSTR};
+use windows::core::{Interface, PWSTR};
+use windows::Win32::Foundation::{BOOL, CloseHandle, HWND, LPARAM};
 use windows::Win32::Media::Audio::{
     AudioSessionStateActive, eConsole, eRender, IAudioSessionControl2, IAudioSessionManager2,
     IMMDeviceEnumerator, MMDeviceEnumerator,
