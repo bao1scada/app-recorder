@@ -37,16 +37,6 @@ impl AppEntry {
             format!("{} — {}", exe_stem, truncate_chars(&self.window_title, 42))
         }
     }
-
-    pub fn file_label(&self) -> String {
-        if !self.exe_name.is_empty() {
-            self.exe_name.clone()
-        } else if !self.window_title.is_empty() {
-            self.window_title.clone()
-        } else {
-            format!("PID_{}", self.pid)
-        }
-    }
 }
 
 fn truncate_chars(s: &str, max_chars: usize) -> String {

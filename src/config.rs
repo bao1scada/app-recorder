@@ -110,7 +110,8 @@ pub fn sanitize_filename(name: &str) -> String {
 /// Strip `.exe` suffix for cleaner output file names.
 pub fn clean_source_label(label: &str) -> String {
     let trimmed = label.trim();
-    if trimmed.len() > 4 && trimmed[trimmed.len() - 4..].eq_ignore_ascii_case(".exe") {
+    let bytes = trimmed.as_bytes();
+    if bytes.len() > 4 && bytes[bytes.len() - 4..].eq_ignore_ascii_case(b".exe") {
         sanitize_filename(&trimmed[..trimmed.len() - 4])
     } else {
         sanitize_filename(trimmed)
