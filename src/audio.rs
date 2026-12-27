@@ -172,7 +172,7 @@ impl RecordingSession {
         if let Some(err) = self.metrics.take_error() {
             return Err(err);
         }
-        Ok(self.output_path)
+        Ok(self.output_path.clone())
     }
 }
 

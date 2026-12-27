@@ -480,7 +480,7 @@ impl eframe::App for RecorderApp {
                                 .color(Color32::WHITE),
                         )
                         .fill(ACCENT_RED_DARK)
-                        .stroke(Stroke::new(1.0, ACCENT_RED))
+                        .stroke(Stroke::new(1.0_f32, ACCENT_RED))
                         .corner_radius(CornerRadius::same(10))
                         .min_size(Vec2::new(half, 44.0));
                         if ui.add(stop_btn).clicked() {
@@ -493,7 +493,7 @@ impl eframe::App for RecorderApp {
                 if let Some(err) = &self.error_message {
                     egui::Frame::new()
                         .fill(Color32::from_rgb(0x3B, 0x12, 0x12))
-                        .stroke(Stroke::new(1.0, ACCENT_RED))
+                        .stroke(Stroke::new(1.0_f32, ACCENT_RED))
                         .corner_radius(CornerRadius::same(8))
                         .inner_margin(Margin::same(10))
                         .show(ui, |ui| {
@@ -507,7 +507,7 @@ impl eframe::App for RecorderApp {
                 } else if let Some(name) = &self.last_saved {
                     egui::Frame::new()
                         .fill(Color32::from_rgb(0x11, 0x28, 0x1B))
-                        .stroke(Stroke::new(1.0, Color32::from_rgb(0x1F, 0x51, 0x35)))
+                        .stroke(Stroke::new(1.0_f32, Color32::from_rgb(0x1F, 0x51, 0x35)))
                         .corner_radius(CornerRadius::same(8))
                         .inner_margin(Margin::same(10))
                         .show(ui, |ui| {
@@ -548,7 +548,7 @@ impl eframe::App for RecorderApp {
 fn card_frame() -> egui::Frame {
     egui::Frame::new()
         .fill(CARD_BG)
-        .stroke(Stroke::new(1.0, CARD_BORDER))
+        .stroke(Stroke::new(1.0_f32, CARD_BORDER))
         .corner_radius(CornerRadius::same(10))
         .inner_margin(Margin::same(12))
 }
